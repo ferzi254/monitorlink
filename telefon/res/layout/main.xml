@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView style="@style/Head" android:text="MonitorLink" android:textSize="26sp" />
+
+        <LinearLayout style="@style/Card">
+            <TextView android:id="@+id/title" style="@style/Head" android:text="Qoşulmayıb" />
+            <TextView android:id="@+id/detail" style="@style/Note" android:textIsSelectable="true" />
+            <Button android:id="@+id/stop" style="@style/Big" android:gravity="center"
+                android:text="Dayandır" android:textColor="@color/danger" android:visibility="gone" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/modes" style="@style/Card">
+            <TextView style="@style/Head" android:text="Android monitor" />
+            <TextView style="@style/Note" android:text="Monitorda «MonitorLink Ekran» açıq olmalıdır. Hələ qurulmayıbsa, aşağıdakı «Monitorun brauzerində aç» səhifəsindən yükləyin." />
+            <Button android:id="@+id/wifi" style="@style/Big" android:text="Wi-Fi ilə qoşul" />
+            <Button android:id="@+id/bluetooth" style="@style/Big" android:text="Bluetooth ilə qoşul" />
+            <Button android:id="@+id/usb" style="@style/Big" android:text="USB kabel ilə qoşul" />
+
+            <TextView style="@style/Head" android:layout_marginTop="22dp" android:text="Başqa monitor" />
+            <TextView style="@style/Note" android:text="Monitora heç nə qurulmur. Wi-Fi və brauzer, yaxud Miracast olmalıdır." />
+            <Button android:id="@+id/browser" style="@style/Big" android:text="Monitorun brauzerində aç" />
+            <Button android:id="@+id/cast" style="@style/Big" android:text="Miracast / simsiz ekran" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Card">
+            <TextView style="@style/Head" android:text="Ayrı ekran (CarPlay kimi)" />
+            <TextView android:id="@+id/own_note" style="@style/Note" />
+            <Switch android:id="@+id/own" style="@style/Toggle" android:text="Tətbiqlər yalnız monitorda açılsın" />
+            <Button android:id="@+id/own_help" style="@style/Big" android:gravity="center" android:text="Necə açılır?" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Card">
+            <TextView style="@style/Head" android:text="Monitordan toxunuşla idarə" />
+            <TextView android:id="@+id/control_note" style="@style/Note" />
+            <Button android:id="@+id/control" style="@style/Big" android:background="@drawable/button_accent"
+                android:gravity="center" android:text="İcazəni aç" android:textColor="@color/on_accent" />
+            <Button android:id="@+id/app_info" style="@style/Big" android:gravity="center"
+                android:text="Tətbiq məlumatını aç" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Card">
+            <TextView style="@style/Head" android:text="Ayarlar" />
+            <Switch android:id="@+id/landscape" style="@style/Toggle" android:text="Telefonu üfüqi çevir" />
+            <Switch android:id="@+id/dim" style="@style/Toggle" android:text="Telefonun ekranını qaralt" />
+            <Switch android:id="@+id/sound" style="@style/Toggle" android:text="Səsi monitora ötür" />
+            <TextView android:id="@+id/sound_note" style="@style/Note" />
+            <TextView style="@style/Note" android:layout_marginTop="14dp" android:text="Görüntü keyfiyyəti" />
+            <RadioGroup android:id="@+id/quality" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:orientation="horizontal">
+                <RadioButton android:id="@+id/q0" android:layout_width="0dp" android:layout_height="52dp" android:layout_weight="1" android:text="Aşağı" />
+                <RadioButton android:id="@+id/q1" android:layout_width="0dp" android:layout_height="52dp" android:layout_weight="1" android:text="Orta" />
+                <RadioButton android:id="@+id/q2" android:layout_width="0dp" android:layout_height="52dp" android:layout_weight="1" android:text="Yüksək" />
+            </RadioGroup>
+            <TextView style="@style/Note" android:text="Ayarlar növbəti qoşulmada tətbiq olunur." />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

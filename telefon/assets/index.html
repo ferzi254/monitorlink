@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>MonitorLink</title>
+<!-- Written for the old browsers found in car monitors: no flexbox-only layout, no ES6, no fetch. -->
+<style>
+html { color-scheme: dark; }
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0e1116; color: #f2f5f8;
+  font-family: Roboto, "Segoe UI", Arial, sans-serif; -webkit-user-select: none; user-select: none; touch-action: none; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+#bar { position: absolute; left: 0; top: 0; bottom: 0; width: 88px; background: #1a2029; overflow: hidden; }
+#bar button { display: block; width: 88px; height: 16.66%; min-height: 48px; padding: 0; background: transparent; font-size: 15px; }
+#bar button:active, #bar button.on { background: #2b3440; }
+#bar button.on { color: #3ddc97; font-weight: bold; }
+#stage { position: absolute; left: 88px; top: 0; right: 0; bottom: 0; background: #000; }
+.wide #bar { display: none; }
+.wide #stage { left: 0; }
+#stage img { position: absolute; -webkit-user-drag: none; }
+#touch { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.001); }
+#show { display: none; position: absolute; left: 0; top: 50%; margin-top: -36px; width: 28px; height: 72px;
+  background: #1a2029; border-radius: 0 12px 12px 0; font-size: 20px; opacity: 0.7; }
+.wide #show { display: block; }
+#apps { display: none; position: absolute; left: 88px; top: 0; right: 0; bottom: 0; overflow-y: auto;
+  -webkit-overflow-scrolling: touch; background: #0e1116; padding: 12px; touch-action: pan-y; }
+#apps .app { display: inline-block; cursor: pointer; text-align: center; box-sizing: border-box; vertical-align: top; width: 116px; height: 120px; margin: 4px; padding: 10px 4px 0;
+  border-radius: 14px; font-size: 14px; line-height: 17px; overflow: hidden; }
+#apps .app:active { background: #2b3440; }
+#apps img { display: block; width: 60px; height: 60px; margin: 0 auto 8px; }
+#note { display: none; position: absolute; left: 50%; bottom: 16px; width: 440px; margin-left: -220px; padding: 12px 16px;
+  box-sizing: border-box; background: #1a2029; border-radius: 12px; text-align: center; font-size: 16px; }
+#login { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: #0e1116; text-align: center; overflow: auto; }
+#login h1 { font-size: 24px; margin: 18px 0 4px; }
+#login p { margin: 0 0 10px; color: #a3b0bf; font-size: 16px; }
+#code { height: 40px; font-size: 32px; letter-spacing: 10px; line-height: 40px; color: #3ddc97; margin-bottom: 8px; }
+#pad { width: 288px; margin: 0 auto; }
+#pad button { float: left; width: 88px; height: 56px; margin: 4px; background: #1a2029; border-radius: 12px; font-size: 24px; }
+#pad button:active { background: #2b3440; }
+#pad button.word { font-size: 16px; }
+#get { clear: both; padding-top: 14px; font-size: 16px; }
+#get a { color: #3ddc97; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <button id="b-screen">Ekran</button>
+  <button id="b-apps">Menyu</button>
+  <button id="b-back">Geri</button>
+  <button id="b-home">Əsas</button>
+  <button id="b-recent">Son</button>
+  <button id="b-wide">Tam ekran</button>
+</div>
+<div id="stage"><img id="p0" alt=""><img id="p1" alt=""><div id="touch"></div></div>
+<button id="show" aria-label="Düymələri göstər">›</button>
+<div id="apps"></div>
+<div id="note"></div>
+<div id="login">
+  <h1>Telefondakı kodu yazın</h1>
+  <p id="hint">Kod telefonda MonitorLink ekranında göstərilir</p>
+  <div id="code"></div>
+  <div id="pad"></div>
+  <div id="get">Monitor Android-dirsə: <a href="/MonitorLink-Monitor.apk">tətbiqi bu monitora yüklə</a></div>
+</div>
+<script>
+(function () {
+  var token = '', typed = '', pics = [el('p0'), el('p1')], front = 0, ratio = 0, own = false;
+  function el(id) { return document.getElementById(id); }
+
+  function call(method, url, body, done) {
+    var x = new XMLHttpRequest();
+    x.open(method, url + (token ? (url.indexOf('?') < 0 ? '?' : '&') + 't=' + token : ''), true);
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      if (x.status === 401) { logout(); return; }
+      done(x.status, x.responseText);
+    };
+    x.send(body);
+  }
+
+  // ---- code
+  var labels = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'Sil', '0', '‹'];
+  for (var i = 0; i < labels.length; i++) key(labels[i]);
+  function key(label) {
+    var b = document.createElement('button');
+    b.appendChild(document.createTextNode(label));
+    if (label === 'Sil') b.className = 'word';
+    b.onclick = function () { press(label); };
+    el('pad').appendChild(b);
+  }
+  function press(label) {
+    if (label === 'Sil') typed = '';
+    else if (label === '‹') typed = typed.slice(0, -1);
+    else if (typed.length < 6) typed += label;
+    el('code').innerHTML = typed;
+    if (typed.length === 6) {
+      el('hint').innerHTML = 'Yoxlanılır…';
+      call('POST', '/login', typed, function (status, text) {
+        typed = '';
+        el('code').innerHTML = '';
+        if (status === 200) { token = text; el('login').style.display = 'none'; view('screen'); next(); loadApps(); mode(); }
+        else el('hint').innerHTML = status === 403 ? 'Kod səhvdir. Telefondakı koda yenidən baxın' : 'Telefona qoşulmaq olmadı';
+      });
+    }
+  }
+  document.onkeydown = function (e) {
+    e = e || window.event;
+    if (token) return;
+    var c = e.keyCode;
+    if (c >= 48 && c <= 57) press(String(c - 48));
+    else if (c >= 96 && c <= 105) press(String(c - 96));
+    else if (c === 8) press('‹');
+  };
+  function logout() {
+    token = '';
+    el('login').style.display = 'block';
+    el('hint').innerHTML = 'Bağlantı kəsildi. Telefondakı kodu yenidən yazın';
+  }
+
+  // ---- picture: the next one is requested when the previous one has arrived
+  var misses = 0;
+  function next() {
+    if (!token) return;
+    var back = pics[1 - front], mine = token;
+    back.onload = function () {
+      if (mine !== token) return;
+      misses = 0;
+      note('');
+      ratio = back.naturalWidth / back.naturalHeight;
+      place(back);
+      back.style.visibility = 'visible';
+      pics[front].style.visibility = 'hidden';
+      front = 1 - front;
+      next();
+    };
+    back.onerror = function () {
+      if (mine !== token) return;
+      misses++;
+      if (misses > 2) note('Telefon cavab vermir, yenidən yoxlanılır…');
+      setTimeout(function () { call('GET', '/apps', null, function () { }); next(); }, 1000);
+    };
+    back.src = '/frame?t=' + token + '&n=' + new Date().getTime();
+  }
+  function place(img) {
+    var s = el('stage'), w = s.clientWidth, h = s.clientHeight;
+    var iw = Math.min(w, h * ratio), ih = iw / ratio;
+    img.style.width = iw + 'px';
+    img.style.height = ih + 'px';
+    img.style.left = (w - iw) / 2 + 'px';
+    img.style.top = (h - ih) / 2 + 'px';
+  }
+  window.onresize = function () { if (ratio) place(pics[front]); size(); };
+
+  // ---- a display of the monitor's own: it takes the shape of the page, and the menu is its home
+  function mode() {
+    call('GET', '/mode', null, function (status, text) {
+      own = status === 200 && text === 'own';
+      el('b-home').style.display = el('b-recent').style.display = own ? 'none' : 'block';
+      if (own) { size(); view('apps'); }
+    });
+  }
+  function size() {
+    var s = el('stage'), k = window.devicePixelRatio || 1;
+    if (own && token) push('S' + Math.round(s.clientWidth * k) + ',' + Math.round(s.clientHeight * k));
+  }
+
+  // ---- input: one request at a time; moves of the same fingers are merged while waiting
+  var queue = [], sending = false, warned = 0;
+  function push(line) {
+    var last = queue[queue.length - 1];
+    if (last && line.charAt(0) === 'S' && last.charAt(0) === 'S') queue[queue.length - 1] = line;
+    else if (last && line.charAt(0) === 'T' && last.charAt(0) === 'T' && ids(last) === ids(line)) queue[queue.length - 1] = line;
+    else queue.push(line);
+    flush();
+  }
+  function ids(line) { return line.replace(/,\d+,\d+/g, ''); }
+  function flush() {
+    if (sending || !queue.length || !token) return;
+    sending = true;
+    var body = queue.join('\n');
+    queue = [];
+    call('POST', '/input', body, function (status, text) {
+      sending = false;
+      if (status === 200 && text === '0' && new Date().getTime() - warned > 8000) {
+        warned = new Date().getTime();
+        note('Toxunuş üçün telefonda «Monitordan toxunuşla idarə» icazəsini açın', 5000);
+      }
+      flush();
+    });
+  }
+
+  var serial = 0, fingers = {}, layer = el('touch'), mouse = false;
+  function point(id, cx, cy) {
+    var r = pics[front].getBoundingClientRect();
+    var w = r.right - r.left, h = r.bottom - r.top;
+    var x = Math.round((cx - r.left) / w * 65535), y = Math.round((cy - r.top) / h * 65535);
+    if (!fingers[id]) {
+      if (x < 0 || y < 0 || x > 65535 || y > 65535) return null;
+      serial = serial % 250 + 1;
+      fingers[id] = serial;
+    }
+    return fingers[id] + ',' + Math.max(0, Math.min(65535, x)) + ',' + Math.max(0, Math.min(65535, y));
+  }
+  function touches(e) {
+    e.preventDefault();
+    var out = [], alive = {}, i, t, p;
+    for (i = 0; i < e.touches.length; i++) {
+      t = e.touches[i];
+      p = point('t' + t.identifier, t.clientX, t.clientY);
+      alive['t' + t.identifier] = 1;
+      if (p) out.push(p);
+    }
+    for (var k in fingers) if (!alive[k]) delete fingers[k];
+    push('T' + out.join(';'));
+  }
+  if (layer.addEventListener) {
+    var opt = false;
+    try { window.addEventListener('test', null, Object.defineProperty({}, 'passive', { get: function () { opt = { passive: false }; return false; } })); } catch (x) { }
+    layer.addEventListener('touchstart', touches, opt);
+    layer.addEventListener('touchmove', touches, opt);
+    layer.addEventListener('touchend', touches, opt);
+    layer.addEventListener('touchcancel', touches, opt);
+  }
+  layer.onmousedown = function (e) { e = e || window.event; var p = point('m', e.clientX, e.clientY); if (p) { mouse = true; push('T' + p); } return false; };
+  document.onmousemove = function (e) { e = e || window.event; if (mouse) push('T' + point('m', e.clientX, e.clientY)); };
+  document.onmouseup = function () { if (mouse) { mouse = false; delete fingers.m; push('T'); } };
+  document.oncontextmenu = function () { return false; };
+
+  // ---- menu and buttons
+  function view(name) {
+    el('apps').style.display = name === 'apps' ? 'block' : 'none';
+    el('b-apps').className = name === 'apps' ? 'on' : '';
+    el('b-screen').className = name === 'screen' ? 'on' : '';
+  }
+  function loadApps() {
+    call('GET', '/apps', null, function (status, text) {
+      if (status !== 200) return;
+      var list = JSON.parse(text), box = el('apps');
+      box.innerHTML = '';
+      for (var i = 0; i < list.length; i++) add(box, list[i], i);
+    });
+  }
+  function add(box, app, i) {
+    var b = document.createElement('div'), m = document.createElement('img');
+    b.className = 'app';
+    b.setAttribute('role', 'button');
+    m.src = '/icon?i=' + i + '&t=' + token;
+    m.alt = '';
+    b.appendChild(m);
+    b.appendChild(document.createTextNode(app.n));
+    b.onclick = function () {
+      push('L' + app.c);
+      view('screen');
+      if (own) setTimeout(function () { call('GET', '/notice', null, function (status, text) { if (status === 200 && text) note(text, 5000); }); }, 3000);
+    };
+    box.appendChild(b);
+  }
+  var noteTimer = 0;
+  function note(text, ms) {
+    if (!text && noteTimer) return;
+    clearTimeout(noteTimer);
+    noteTimer = ms ? setTimeout(function () { noteTimer = 0; note(''); }, ms) : 0;
+    el('note').innerHTML = text;
+    el('note').style.display = text ? 'block' : 'none';
+  }
+  function wide(on) {
+    document.body.className = on ? 'wide' : '';
+    if (on) view('screen');
+    var d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen || d.webkitRequestFullScreen;
+    if (on && f) { try { var r = f.call(d); if (r && r['catch']) r['catch'](function () { }); } catch (x) { } }
+    if (ratio) place(pics[front]);
+    size();
+  }
+  el('b-screen').onclick = function () { view('screen'); };
+  el('b-apps').onclick = function () { view('apps'); };
+  el('b-back').onclick = function () { view('screen'); push('K1'); };
+  el('b-home').onclick = function () { view('screen'); push('K2'); };
+  el('b-recent').onclick = function () { view('screen'); push('K3'); };
+  el('b-wide').onclick = function () { wide(true); };
+  el('show').onclick = function () { wide(false); };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A phone in file transfer (MTP) mode, then the same phone after it was switched to accessory mode. -->
+    <usb-device class="6" subclass="1" protocol="1" />
+    <usb-device class="255" subclass="66" protocol="1" />
+    <usb-device vendor-id="6353" product-id="11520" />
+    <usb-device vendor-id="6353" product-id="11521" />
+</resources>

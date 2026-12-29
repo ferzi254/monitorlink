@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:id="@+id/bar"
+            android:layout_width="84dp"
+            android:layout_height="match_parent"
+            android:background="@color/card"
+            android:orientation="vertical">
+            <Button android:id="@+id/b_screen" style="@style/Bar" android:text="Ekran" />
+            <Button android:id="@+id/b_apps" style="@style/Bar" android:text="Menyu" />
+            <Button android:id="@+id/b_back" style="@style/Bar" android:text="Geri" />
+            <Button android:id="@+id/b_home" style="@style/Bar" android:text="Əsas" />
+            <Button android:id="@+id/b_recent" style="@style/Bar" android:text="Son" />
+            <Button android:id="@+id/b_wide" style="@style/Bar" android:text="Tam ekran" />
+            <Button android:id="@+id/b_off" style="@style/Bar" android:text="Ayır" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="#000000">
+            <az.monitorlink.car.MirrorView
+                android:id="@+id/mirror"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center" />
+            <GridView
+                android:id="@+id/apps"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@color/bg"
+                android:clipToPadding="false"
+                android:columnWidth="116dp"
+                android:numColumns="auto_fit"
+                android:padding="12dp"
+                android:stretchMode="spacingWidthUniform"
+                android:visibility="gone" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <Button
+        android:id="@+id/b_show"
+        android:layout_width="30dp"
+        android:layout_height="76dp"
+        android:layout_gravity="start|center_vertical"
+        android:alpha="0.7"
+        android:background="@color/card"
+        android:contentDescription="Düymələri göstər"
+        android:minWidth="0dp"
+        android:padding="0dp"
+        android:text="›"
+        android:textColor="@color/text"
+        android:textSize="22sp"
+        android:visibility="gone" />
+
+    <ScrollView
+        android:id="@+id/welcome"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/bg"
+        android:clickable="true"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingLeft="28dp"
+            android:paddingTop="18dp"
+            android:paddingRight="28dp"
+            android:paddingBottom="18dp">
+            <TextView android:id="@+id/headline" style="@style/Line" android:text="Telefon gözlənilir"
+                android:textSize="26sp" android:textStyle="bold" />
+            <TextView android:id="@+id/note" style="@style/Line" android:textColor="@color/accent" android:visibility="gone" />
+            <TextView style="@style/Line" android:text="Telefonda MonitorLink tətbiqini açın və qoşulma üsulunu seçin:" />
+            <TextView android:id="@+id/wifi" style="@style/Line" />
+            <TextView android:id="@+id/bluetooth" style="@style/Line" />
+            <TextView android:id="@+id/usb" style="@style/Line" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="horizontal">
+                <Button android:id="@+id/open_wifi" style="@style/Action" android:text="Wi-Fi ayarları" />
+                <Button android:id="@+id/open_bluetooth" style="@style/Action" android:text="Bluetooth ayarları" />
+                <Button android:id="@+id/find_usb" style="@style/Action" android:text="USB telefonu seç" />
+                <Button android:id="@+id/forget" style="@style/Action" android:text="Tanınan telefonları sil" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/wireless_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:visibility="gone">
+                <Button android:id="@+id/wireless" style="@style/Action" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+        android:id="@+id/code_panel"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/bg"
+        android:clickable="true"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:visibility="gone">
+        <TextView android:id="@+id/code_text" style="@style/Line" android:gravity="center" android:textSize="20sp" />
+        <TextView android:id="@+id/code" style="@style/Line" android:gravity="center"
+            android:letterSpacing="0.25" android:textColor="@color/accent" android:textSize="68sp" android:textStyle="bold" />
+    </LinearLayout>
+</FrameLayout>

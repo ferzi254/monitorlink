@@ -1,0 +1,20 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "monitor-sehifesi",
+      "runtimeExecutable": "D:/Android/jdk17/bin/java.exe",
+      "runtimeArgs": [
+        "-Dfile.encoding=UTF-8",
+        "-Dstdout.encoding=UTF-8",
+        "-cp",
+        "C:/Users/User/AppData/Local/Temp/monitorlink-build/test",
+        "az.monitorlink.phone.BrowserTest",
+        "telefon/assets/index.html",
+        "serve",
+        "own"
+      ],
+      "port": 8080
+    }
+  ]
+}
