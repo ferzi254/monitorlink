@@ -33,6 +33,13 @@
         </LinearLayout>
 
         <LinearLayout style="@style/Card">
+            <TextView style="@style/Head" android:text="Monitorun brauzerindən işə salmaq" />
+            <TextView android:id="@+id/standby_note" style="@style/Note" />
+            <Switch android:id="@+id/standby" style="@style/Toggle" android:text="Telefona toxunmadan başlasın" />
+            <Button android:id="@+id/forget" style="@style/Big" android:gravity="center" android:visibility="gone" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Card">
             <TextView style="@style/Head" android:text="Ayrı ekran (CarPlay kimi)" />
             <TextView android:id="@+id/own_note" style="@style/Note" />
             <Switch android:id="@+id/own" style="@style/Toggle" android:text="Tətbiqlər yalnız monitorda açılsın" />

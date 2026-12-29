@@ -23,7 +23,8 @@ Android Auto lazım deyil. İki rejimi var:
 - Fleş kartsız: monitoru telefonun hotspotuna qoşun, telefonda «Monitorun brauzerində aç» seçin, monitorun
   brauzerində göstərilən ünvanı açıb «tətbiqi bu monitora yüklə» keçidinə toxunun.
 
-Yeni versiya çıxanda hər iki APK-nı birlikdə yeniləyin: fərqli versiyalar bir-birinə qoşulmaya bilər.
+Yeni versiya çıxanda hər iki APK-nı birlikdə yeniləyin: fərqli versiyalar bir-birinə qoşulmaya bilər. (Telefon üçün
+1.4 monitor üçün 1.3 ilə işləyir, monitorun tətbiqi dəyişməyib.)
 
 **Başqa monitor** – heç nə qurulmur, aşağıdakı «Brauzer» və ya «Miracast» üsulundan istifadə edin.
 
@@ -50,8 +51,24 @@ Monitor Android deyilsə, bu addımı MonitorLink Ekran qurulmuş başqa Android
 | Wi-Fi | Telefonda hotspotu açın, monitoru ona qoşun, telefonda «Wi-Fi ilə qoşul» |
 | Bluetooth | Telefonu monitorla bir dəfə cütləşdirin, «Bluetooth ilə qoşul». Wi-Fi bağlantısını proqram özü qurur; alınmasa, görüntü sadələşdirilmiş şəkildə Bluetooth ilə gedir |
 | USB kabel | Monitorda proqram açıq ikən telefonu data kabeli ilə taxın, hər iki tərəfdə icazəni təsdiqləyin |
-| Brauzer | Monitor və telefon eyni Wi-Fi-da olmalıdır; monitorun brauzerində telefonun göstərdiyi ünvanı açıb kodu yazın |
+| Brauzer | Monitor və telefon eyni Wi-Fi-da olmalıdır; telefonda «Monitorun brauzerində aç» seçin, monitorun brauzerində göstərilən ünvanı açıb kodu yazın |
 | Miracast | Monitorda Miracast/EasyCast varsa: telefon menyunun ekran ötürmə ayarını açır |
+
+### Monitorun brauzerindən işə salmaq (telefona toxunmadan)
+
+Android 10+ və hazır **ayrı ekran** lazımdır (yuxarıdakı bölmə, «Kabelsiz işlətmə» yandırılmış halda).
+
+1. Telefonda «Telefona toxunmadan başlasın» ayarını bir dəfə yandırın. Bildirişdə «Monitorun brauzeri gözlənilir»
+   qalır, bu normaldır.
+2. Monitoru telefonun hotspotuna qoşun, brauzerində telefonun göstərdiyi ünvanı (`http://…:8080`) açıb əlfəcinə əlavə edin.
+3. İlk dəfə telefonda MonitorLink açıq ikən oradakı kodu monitorda yazın. Bu monitor yadda qalır.
+4. Sonrakı dəfələr: hotspot açıq olsun, monitorda ünvanı açın, «Başlat»a toxunun. Telefon kilidli qala bilər.
+
+- Səhifə bağlanandan bir dəqiqə sonra telefon özü gözləməyə qayıdır.
+- Hotspot yenidən açılanda ünvan dəyişə bilər. Onda yeni ünvana telefonda baxın, kodu da yenidən yazmaq lazım gələcək.
+- Kod yalnız telefonda MonitorLink açıq olanda (və bağlanandan sonra bir dəqiqə) qəbul edilir.
+- «Tanınan monitorları unut» bütün monitorlardan kodu yenidən istəyir. Bildirişdəki «Söndür» gözləməni dayandırır.
+- Telefon söndürülüb yandırılandan sonra ayrı ekranı kabellə hazırlayın, gözləmə onda özü başlayır.
 
 Birinci qoşulmada monitorda 6 rəqəmli kod görünür, onu telefonda yazırsınız. Sonra kod istənmir.
 

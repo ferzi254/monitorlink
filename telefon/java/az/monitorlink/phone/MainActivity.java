@@ -81,6 +81,22 @@ public final class MainActivity extends Activity implements Status.Listener {
         findViewById(R.id.own).setEnabled(Helper.possible());
         findViewById(R.id.own_help).setVisibility(Helper.possible() ? View.VISIBLE : View.GONE);
 
+        Switch standby = findViewById(R.id.standby);
+        standby.setEnabled(Helper.possible());
+        standby.setChecked(prefs.standby());
+        standby.setOnCheckedChangeListener((v, on) -> {
+            // Also called when onStatus() shows that the notification's button has switched it off.
+            if (on == prefs.standby()) return;
+            prefs.set("standby", on);
+            String[] p = on && Build.VERSION.SDK_INT >= 33 ? new String[] {Manifest.permission.POST_NOTIFICATIONS} : new String[0];
+            withPermissions(() -> LinkService.updateWaiting(this), p);
+            onStatus();
+        });
+        click(R.id.forget, () -> {
+            LinkService.forgetBrowsers(this);
+            onStatus();
+        });
+
         toggle(R.id.landscape, "landscape", prefs.landscape());
         toggle(R.id.dim, "dim", prefs.dim());
         toggle(R.id.sound, "sound", prefs.sound() && Build.VERSION.SDK_INT >= 29);
@@ -122,6 +138,7 @@ public final class MainActivity extends Activity implements Status.Listener {
         Status.listen(this);
         onStatus();
         Helper.refresh(this);
+        LinkService.updateWaiting(this);
     }
 
     @Override protected void onPause() {
@@ -161,7 +178,7 @@ public final class MainActivity extends Activity implements Status.Listener {
     // ---------------------------------------------------------------- status
 
     @Override public void onStatus() {
-        boolean idle = Status.state == Status.IDLE;
+        boolean idle = Status.state == Status.IDLE || Status.state == Status.WAITING;
         ((TextView) findViewById(R.id.title)).setText(Status.title);
         TextView detail = findViewById(R.id.detail);
         detail.setText(Status.detail);
@@ -174,6 +191,16 @@ public final class MainActivity extends Activity implements Status.Listener {
                 : Helper.alive
                 ? "Hazırdır. Tətbiqlər monitorda açılır, telefonun ekranı sərbəst qalır."
                 : "Hazır deyil, ona görə monitor telefonun öz ekranını göstərəcək. Hazırlamaq üçün «Necə açılır?» düyməsinə toxunun.");
+
+        ((Switch) findViewById(R.id.standby)).setChecked(prefs.standby());
+        ((TextView) findViewById(R.id.standby_note)).setText(Helper.possible()
+                ? "Telefon arxa fonda gözləyir. Monitorun brauzerində telefonun ünvanını açıb «Başlat»a toxunursunuz, "
+                + "kod yalnız ilk dəfə istənir. Bunun üçün aşağıdakı «Ayrı ekran» hazır olmalıdır."
+                : "Bunun üçün Android 10 lazımdır.");
+        int known = prefs.browsers().size();
+        TextView forget = findViewById(R.id.forget);
+        forget.setText("Tanınan monitorları unut (" + known + ")");
+        forget.setVisibility(known == 0 ? View.GONE : View.VISIBLE);
 
         boolean control = ControlService.enabled();
         boolean needless = Helper.alive && prefs.own() && !control;

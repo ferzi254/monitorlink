@@ -38,6 +38,11 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 #pad button { float: left; width: 88px; height: 56px; margin: 4px; background: #1a2029; border-radius: 12px; font-size: 24px; }
 #pad button:active { background: #2b3440; }
 #pad button.word { font-size: 16px; }
+#start { display: none; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: #0e1116; text-align: center; overflow: auto; }
+#start h1 { font-size: 30px; margin: 0 0 8px; padding-top: 14%; }
+#start p { margin: 0 auto 26px; padding: 0 24px; max-width: 640px; color: #a3b0bf; font-size: 18px; line-height: 26px; }
+#b-start { width: 300px; height: 88px; background: #3ddc97; color: #06251a; border-radius: 18px; font-size: 26px; font-weight: bold; }
+#b-start:active { background: #2fb87d; }
 #get { clear: both; padding-top: 14px; font-size: 16px; }
 #get a { color: #3ddc97; }
 </style>
@@ -62,17 +67,31 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
   <div id="pad"></div>
   <div id="get">Monitor Android-dirsə: <a href="/MonitorLink-Monitor.apk">tətbiqi bu monitora yüklə</a></div>
 </div>
+<div id="start">
+  <h1>MonitorLink</h1>
+  <p id="why"></p>
+  <button id="b-start">Başlat</button>
+</div>
 <script>
 (function () {
   var token = '', typed = '', pics = [el('p0'), el('p1')], front = 0, ratio = 0, own = false;
+  // The key with which this browser comes back without a code; some browsers cannot store it.
+  var KEY = 'monitorlink-key', saved = '';
+  try { saved = window.localStorage.getItem(KEY) || ''; } catch (x) { }
+  function keep(k) {
+    saved = k;
+    try { if (k) window.localStorage.setItem(KEY, k); else window.localStorage.removeItem(KEY); } catch (x) { }
+  }
   function el(id) { return document.getElementById(id); }
 
   function call(method, url, body, done) {
     var x = new XMLHttpRequest();
     x.open(method, url + (token ? (url.indexOf('?') < 0 ? '?' : '&') + 't=' + token : ''), true);
+    try { x.timeout = 20000; } catch (e) { }
+    var mine = token;
     x.onreadystatechange = function () {
       if (x.readyState !== 4) return;
-      if (x.status === 401) { logout(); return; }
+      if (x.status === 401) { if (mine === token) lost(); return; }
       done(x.status, x.responseText);
     };
     x.send(body);
@@ -98,32 +117,105 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
       call('POST', '/login', typed, function (status, text) {
         typed = '';
         el('code').innerHTML = '';
-        if (status === 200) { token = text; el('login').style.display = 'none'; view('screen'); next(); loadApps(); mode(); }
-        else el('hint').innerHTML = status === 403 ? 'Kod səhvdir. Telefondakı koda yenidən baxın' : 'Telefona qoşulmaq olmadı';
+        if (status === 200) {
+          text = text.split(' ');
+          token = text[0];
+          if (text[1]) keep(text[1]);
+          enter();
+        } else {
+          el('hint').innerHTML = status === 403 ? 'Kod səhvdir. Telefondakı koda yenidən baxın'
+            : status === 423 ? 'Əvvəl telefonda MonitorLink-i açın, kod orada görünəcək' : 'Telefona qoşulmaq olmadı';
+        }
       });
     }
   }
   document.onkeydown = function (e) {
     e = e || window.event;
-    if (token) return;
+    if (el('login').style.display === 'none') return;
     var c = e.keyCode;
     if (c >= 48 && c <= 57) press(String(c - 48));
     else if (c >= 96 && c <= 105) press(String(c - 96));
     else if (c === 8) press('‹');
   };
-  function logout() {
-    token = '';
-    el('login').style.display = 'block';
-    el('hint').innerHTML = 'Bağlantı kəsildi. Telefondakı kodu yenidən yazın';
+
+  // ---- what covers the picture: the code, the start button or nothing
+  function panel(name) {
+    el('login').style.display = name === 'login' ? 'block' : 'none';
+    el('start').style.display = name === 'start' ? 'block' : 'none';
   }
+  /** Without a label there is nothing to press at the moment. */
+  function offer(text, label) {
+    stop();
+    el('why').innerHTML = '';
+    el('why').appendChild(document.createTextNode(text));
+    el('b-start').innerHTML = label || '';
+    el('b-start').style.display = label ? 'inline-block' : 'none';
+    panel('start');
+  }
+  function stop() {
+    loop++;
+    queue = [];
+    sending = false;
+    clearTimeout(noteTimer);
+    noteTimer = 0;
+    note('');
+  }
+  function lost() {
+    token = '';
+    stop();
+    if (saved) { resume(); return; }
+    el('hint').innerHTML = 'Bağlantı kəsildi. Telefondakı kodu yenidən yazın';
+    panel('login');
+  }
+  var SILENT = 'Telefon cavab vermir. Monitor telefonun Wi-Fi şəbəkəsinə qoşulu olmalıdır.';
+  function resume() {
+    offer('Telefona qoşulur…');
+    call('POST', '/resume', saved, function (status, text) {
+      if (status === 200) { token = text; enter(); }
+      else if (status === 403) {
+        keep('');
+        el('hint').innerHTML = 'Telefon bu monitoru tanımır. Telefondakı kodu yazın';
+        panel('login');
+      } else offer(SILENT, 'Yenidən yoxla');
+    });
+  }
+  /** Shows what the phone has to show now. */
+  function enter() {
+    call('GET', '/mode', null, function (status, text) {
+      if (status !== 200) { offer(SILENT, 'Yenidən yoxla'); return; }
+      if (text === 'wait') { waiting(); return; }
+      stop();
+      panel('');
+      own = text === 'own';
+      el('b-home').style.display = el('b-recent').style.display = own ? 'none' : 'block';
+      view(own ? 'apps' : 'screen');
+      loadApps();
+      size();
+      next(loop);
+    });
+  }
+  function waiting() {
+    offer('Telefon gözləyir. Ekranı monitorda açmaq üçün düyməyə toxunun.', 'Başlat');
+    var mine = loop;
+    call('GET', '/notice', null, function (status, text) { if (mine === loop && status === 200 && text) offer(text, 'Başlat'); });
+  }
+  el('b-start').onclick = function () {
+    if (!token) { resume(); return; }
+    offer('Başladılır…');
+    call('POST', '/start', '', function (status, text) {
+      if (status === 200) enter();
+      else if (status === 409) offer(text, 'Yenidən başlat');
+      else offer(SILENT, 'Yenidən yoxla');
+    });
+  };
 
   // ---- picture: the next one is requested when the previous one has arrived
-  var misses = 0;
-  function next() {
-    if (!token) return;
-    var back = pics[1 - front], mine = token;
+  var misses = 0, loop = 0, turn = 0, watch = 0;
+  function next(mine) {
+    if (mine !== loop) return;
+    var back = pics[1 - front], my = ++turn;
     back.onload = function () {
-      if (mine !== token) return;
+      if (mine !== loop || my !== turn) return;
       misses = 0;
       note('');
       ratio = back.naturalWidth / back.naturalHeight;
@@ -131,14 +223,23 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
       back.style.visibility = 'visible';
       pics[front].style.visibility = 'hidden';
       front = 1 - front;
-      next();
+      next(mine);
     };
     back.onerror = function () {
-      if (mine !== token) return;
+      if (mine !== loop || my !== turn) return;
+      turn++;
       misses++;
       if (misses > 2) note('Telefon cavab vermir, yenidən yoxlanılır…');
-      setTimeout(function () { call('GET', '/apps', null, function () { }); next(); }, 1000);
+      setTimeout(function () {
+        if (mine !== loop) return;
+        // The phone may have stopped, or have forgotten this browser.
+        call('GET', '/mode', null, function (status, text) { if (mine === loop && status === 200 && text === 'wait') waiting(); });
+        next(mine);
+      }, 1000);
     };
+    // A request that was under way when the Wi-Fi went away may never end by itself.
+    clearTimeout(watch);
+    watch = setTimeout(function () { back.onerror(); }, 10000);
     back.src = '/frame?t=' + token + '&n=' + new Date().getTime();
   }
   function place(img) {
@@ -152,13 +253,6 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
   window.onresize = function () { if (ratio) place(pics[front]); size(); };
 
   // ---- a display of the monitor's own: it takes the shape of the page, and the menu is its home
-  function mode() {
-    call('GET', '/mode', null, function (status, text) {
-      own = status === 200 && text === 'own';
-      el('b-home').style.display = el('b-recent').style.display = own ? 'none' : 'block';
-      if (own) { size(); view('apps'); }
-    });
-  }
   function size() {
     var s = el('stage'), k = window.devicePixelRatio || 1;
     if (own && token) push('S' + Math.round(s.clientWidth * k) + ',' + Math.round(s.clientHeight * k));
@@ -278,6 +372,8 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
   el('b-recent').onclick = function () { view('screen'); push('K3'); };
   el('b-wide').onclick = function () { wide(true); };
   el('show').onclick = function () { wide(false); };
+
+  if (saved) resume(); else panel('login');
 })();
 </script>
 </body>

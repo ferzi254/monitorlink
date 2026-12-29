@@ -1,6 +1,7 @@
 # MonitorLink – iş jurnalı
 
-Son yeniləmə: 29.12.2026. Hazır versiya: **1.3** (telefon və monitor üçün). Telefonda bu versiya quruludur.
+Son yeniləmə: 29.12.2026. Hazır versiya: telefon **1.4**, monitor **1.3**. Telefonda hələ 1.3 quruludur,
+`APK/MonitorLink-Telefon.apk` faylı ilə yenilənməlidir.
 
 **Harada qaldıq:** proqram maşının öz monitorunda hələ sınanmayıb. Növbəti addım aşağıdakı «Maşında» bölməsidir.
 
@@ -44,6 +45,12 @@ Maşın dayanmış olsun.
 
 Sonrakı günlər yalnız 9–11. Telefon söndürülüb yandırılsa, 5–8 də təkrarlanır.
 
+**Kabelsiz ikinci yol: monitorun brauzerindən (1.4)**
+
+14. 4–8-ci addımlardan sonra telefonda «Telefona toxunmadan başlasın» ayarını yandırın, hotspotu açın.
+15. Monitorun brauzerində telefonun göstərdiyi ünvanı açın, kodu yazın (ilk dəfə), «Başlat»a toxunun.
+16. Sonrakı dəfələr telefona toxunmadan yalnız ünvan və «Başlat».
+
 ## Görülən işlər
 
 **28.12.2026**
@@ -62,7 +69,17 @@ Sonrakı günlər yalnız 9–11. Telefon söndürülüb yandırılsa, 5–8 də
 - Əsl Wi-Fi ilə kompüterin brauzerində menyu, görüntü və toxunuş işlədi.
 - Təlimat (`OXU.md`) yeniləndi, kompüterdəki üç test dəsti tam keçdi.
 
+**29.12.2026 (telefon 1.4)**
+- Brauzer rejimi monitordan işə düşür: telefon arxa fonda gözləyir, monitorun brauzerində «Başlat»a toxunulur.
+- Kod bir dəfə yazılır, brauzer yadda qalır (telefonda yalnız açarın hash-i saxlanır). Kod yalnız telefonda MonitorLink
+  açıq olanda qəbul edilir və bir dəfə işləyir.
+- Telefon tətbiqi bağlansa (məsələn, «son tətbiqlər»dən silinsə), köməkçi proses gözləməni bərpa edir.
+- BlueStacks-da (Android 13) sınandı: kod, «Başlat», ekranı sönülü telefon, 60 saniyədən sonra gözləməyə qayıtma,
+  «Dayandır», «unut», köməkçinin dayanması, tətbiqin məcburi bağlanması, başqa rejimə keçid və geri.
+
 ## Hələ sınanmayıb
+
+- 1.4 əsl telefonda (Android 15, HyperOS) və əsl Wi-Fi ilə. HyperOS-un batareya qənaəti gözləməni dayandıra bilər.
 
 - Maşının öz monitoru.
 - Telefonun monitorun USB girişindən hazırlanması. Əmrlər telefonda işləyib, amma kompüterdən göndərilib.

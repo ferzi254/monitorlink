@@ -59,6 +59,7 @@ import java.util.concurrent.TimeUnit;
 public final class ShellMain {
     private static final String NAME = "monitorlink-helper";
     private static final String TAG = "MonitorLink";
+    private static final String APP = "az.monitorlink.phone";
     private static final String HOME = "az.monitorlink.phone/.CarHomeActivity";
     /** How long opened applications survive a lost connection. */
     private static final long KEEP_MS = 60000;
@@ -91,6 +92,7 @@ public final class ShellMain {
             thread("accept", () -> accept(server, secret));
             thread("again", ShellMain::answerNewer);
             thread("update", ShellMain::watchUpdate);
+            thread("app", ShellMain::watchApp);
             if (Build.VERSION.SDK_INT >= 33) thread("awake", ShellMain::keepAwake);
             Looper.loop();
         } catch (Exception e) {
@@ -103,8 +105,11 @@ public final class ShellMain {
 
     /** Tells the application how to reach this process. */
     private static void introduce() {
-        exec("am", "broadcast", "--include-stopped-packages", "-n", "az.monitorlink.phone/.HelperReceiver",
+        String out = exec("am", "broadcast", "--include-stopped-packages", "-n", "az.monitorlink.phone/.HelperReceiver",
                 "--ei", "port", port, "--es", "key", key);
+        if (out.contains("result=" + HelperReceiver.START_WAITING)) {
+            exec("am", "start-foreground-service", "-n", "az.monitorlink.phone/.LinkService", "-a", LinkService.ACTION_WAIT);
+        }
     }
 
     /**
@@ -140,6 +145,57 @@ public final class ShellMain {
             }
         } catch (IOException e) {
             Log.w(TAG, "again", e);
+        }
+    }
+
+    /**
+     * Some phones end the application together with its services when it is wiped from the list of
+     * recent ones, and Android does not bring them back reliably. When its process disappears while
+     * it was in use, it is asked whether it wants to wait for a browser again (introduce).
+     */
+    private static void watchApp() {
+        String pid = null;
+        boolean used = false;
+        while (true) {
+            SystemClock.sleep(pid == null ? 20000 : 5000);
+            if (pid == null) {
+                pid = findApp();
+                used = false;
+            }
+            if (pid == null) continue;
+            if (APP.equals(processName(pid))) {
+                // Low while something is visible or a foreground service runs, 900 and more in the background.
+                String adj = read(new File("/proc/" + pid + "/oom_score_adj"));
+                if (adj.matches("-?\\d+")) used = Integer.parseInt(adj) < 500;
+            } else {
+                pid = null;
+                if (used) introduce();
+            }
+        }
+    }
+
+    private static String findApp() {
+        File[] all = new File("/proc").listFiles();
+        if (all != null) for (File f : all) {
+            if (f.getName().matches("\\d+") && APP.equals(processName(f.getName()))) return f.getName();
+        }
+        return null;
+    }
+
+    private static String processName(String pid) {
+        String s = read(new File("/proc/" + pid + "/cmdline"));
+        int end = s.indexOf(0);
+        return end < 0 ? s : s.substring(0, end);
+    }
+
+    /** The beginning of a small file, or an empty string. */
+    private static String read(File f) {
+        byte[] b = new byte[128];
+        try (FileInputStream in = new FileInputStream(f)) {
+            int n = in.read(b);
+            return n <= 0 ? "" : new String(b, 0, n, "US-ASCII").trim();
+        } catch (IOException e) {
+            return "";
         }
     }
 

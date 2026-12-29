@@ -9,11 +9,15 @@ import java.io.OutputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Semaphore;
 
 /**
@@ -33,8 +37,18 @@ final class BrowserServer implements Closeable {
         String appsJson();
         byte[] icon(int index);
         boolean controlEnabled();
-        /** The browser shows a display of its own instead of the phone's screen. */
-        boolean ownScreen();
+        /** "own": a display of the browser's own, "mirror": the phone's screen, "wait": nothing until start(). */
+        String mode();
+        /** Begins to make pictures. Returns why this is not possible, or an empty string. May block for some seconds. */
+        String start();
+        /** Somebody is there; the phone must not fall asleep before the answer. */
+        void visitor();
+        /** Whether a code may be typed now. */
+        boolean pairing();
+        /** Whether a browser that has typed the code gets a key, so that it needs no code the next time. */
+        boolean remembers();
+        void remember(String keyHash);
+        boolean knows(String keyHash);
         /** The size of the picture's place on the page, in pixels. */
         void size(int width, int height);
         /** A sentence for the user that was not shown yet, or an empty string. */
@@ -54,6 +68,7 @@ final class BrowserServer implements Closeable {
     private final Semaphore slots = new Semaphore(24);
     /** Token -> last picture number that this browser has received. */
     private final Map<String, long[]> sessions = new LinkedHashMap<>();
+    private final Set<Socket> sockets = new HashSet<>();
     private String code;
     /** Held while somebody tries a code; never while pictures are waited for. */
     private final Object loginLock = new Object();
@@ -87,10 +102,13 @@ final class BrowserServer implements Closeable {
                 try { s.close(); } catch (IOException ignored) { }
                 continue;
             }
+            host.visitor();
+            synchronized (sockets) { sockets.add(s); }
             Thread t = new Thread(() -> {
                 try { serve(s); } catch (IOException | InterruptedException | RuntimeException ignored) { }
                 finally {
                     try { s.close(); } catch (IOException ignored) { }
+                    synchronized (sockets) { sockets.remove(s); }
                     slots.release();
                 }
             }, "ml-web-client");
@@ -107,6 +125,7 @@ final class BrowserServer implements Closeable {
         while (!server.isClosed()) {
             String request = line(in);
             if (request == null) return;
+            host.visitor();
             String[] r = request.split(" ");
             if (r.length < 3) return;
             int length = 0;
@@ -153,15 +172,30 @@ final class BrowserServer implements Closeable {
             return;
         }
         if (path.equals("/login") && post) {
-            String token = login(body.trim());
-            if (token == null) text(out, "403 Forbidden", "", keep);
-            else text(out, "200 OK", token, keep);
+            if (!host.pairing()) {
+                text(out, "423 Locked", "", keep);
+                return;
+            }
+            String answer = login(body.trim());
+            if (answer == null) text(out, "403 Forbidden", "", keep);
+            else text(out, "200 OK", answer, keep);
+            return;
+        }
+        if (path.equals("/resume") && post) {
+            // The key is far too long to be guessed, so this needs no delay.
+            if (!host.knows(hash(body.trim()))) {
+                text(out, "403 Forbidden", "", keep);
+                return;
+            }
+            host.changed(code(), true);
+            text(out, "200 OK", newSession(), keep);
             return;
         }
         long[] seen;
         synchronized (this) { seen = sessions.get(param(query, "t")); }
         if (seen == null) {
-            text(out, path.equals("/login") ? "405 Method Not Allowed" : "401 Unauthorized", "", keep);
+            boolean known = path.equals("/login") || path.equals("/resume");
+            text(out, known ? "405 Method Not Allowed" : "401 Unauthorized", "", keep);
         } else if (path.equals("/frame")) {
             byte[] jpeg;
             synchronized (seen) { jpeg = host.frame(seen, 1000); }
@@ -171,7 +205,10 @@ final class BrowserServer implements Closeable {
             input(body);
             text(out, "200 OK", host.controlEnabled() ? "1" : "0", keep);
         } else if (path.equals("/mode")) {
-            text(out, "200 OK", host.ownScreen() ? "own" : "mirror", keep);
+            text(out, "200 OK", host.mode(), keep);
+        } else if (path.equals("/start") && post) {
+            String why = host.start();
+            text(out, why.isEmpty() ? "200 OK" : "409 Conflict", why, keep);
         } else if (path.equals("/notice")) {
             text(out, "200 OK", host.notice(), keep);
         } else if (path.equals("/apps")) {
@@ -185,23 +222,19 @@ final class BrowserServer implements Closeable {
         }
     }
 
+    /** A new token, and after a space the key to come back with when this browser is to be remembered. */
     private String login(String typed) throws InterruptedException {
-        String token = null;
+        String answer = null;
         String next;
         synchronized (loginLock) {
             if (typed.equals(code())) {
-                byte[] b = new byte[16];
-                random.nextBytes(b);
-                StringBuilder s = new StringBuilder();
-                for (byte v : b) s.append(String.format(Locale.ROOT, "%02x", v & 0xff));
-                token = s.toString();
-                synchronized (this) {
-                    while (sessions.size() >= MAX_SESSIONS) {
-                        Iterator<String> i = sessions.keySet().iterator();
-                        i.next();
-                        i.remove();
-                    }
-                    sessions.put(token, new long[] {0});
+                answer = newSession();
+                if (host.remembers()) {
+                    String key = secret(32);
+                    host.remember(hash(key));
+                    answer += ' ' + key;
+                    // A code that lets somebody in for good is used only once.
+                    newCode();
                 }
                 wrong = 0;
             } else {
@@ -214,9 +247,46 @@ final class BrowserServer implements Closeable {
             }
             next = code();
         }
-        host.changed(next, token != null);
+        host.changed(next, answer != null);
+        return answer;
+    }
+
+    private String newSession() {
+        String token = secret(16);
+        synchronized (this) {
+            while (sessions.size() >= MAX_SESSIONS) {
+                Iterator<String> i = sessions.keySet().iterator();
+                i.next();
+                i.remove();
+            }
+            sessions.put(token, new long[] {0});
+        }
         return token;
     }
+
+    private String secret(int bytes) {
+        byte[] b = new byte[bytes];
+        random.nextBytes(b);
+        return hex(b);
+    }
+
+    private static String hex(byte[] b) {
+        StringBuilder s = new StringBuilder();
+        for (byte v : b) s.append(String.format(Locale.ROOT, "%02x", v & 0xff));
+        return s.toString();
+    }
+
+    /** Only this is stored in the phone, so that a stored value cannot be used to get in. */
+    private static String hash(String key) {
+        try {
+            return hex(MessageDigest.getInstance("SHA-256").digest(key.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Ends all sessions; browsers that are remembered can come back, others need a code. */
+    synchronized void forget() { sessions.clear(); }
 
     /**
      * One command per line: "T" followed by "id,x,y" for each finger that is down (none = all lifted),
@@ -280,6 +350,10 @@ final class BrowserServer implements Closeable {
     @Override public void close() {
         try { server.close(); } catch (IOException ignored) { }
         synchronized (this) { sessions.clear(); }
+        // Otherwise a browser would go on talking to this server when another one has taken its place.
+        synchronized (sockets) {
+            for (Socket s : sockets) try { s.close(); } catch (IOException ignored) { }
+        }
     }
 
     /** Escapes a string for JSON. */

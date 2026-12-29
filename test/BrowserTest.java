@@ -13,7 +13,8 @@ import javax.imageio.ImageIO;
 /**
  * Tests the browser mode's web server. With a second argument "serve" it keeps running on port 8080
  * with a drawn picture instead of a phone, so that the page can be tried in a real browser. A third
- * argument "own" imitates the mode in which the monitor has a display of its own.
+ * argument "own" imitates the mode in which the monitor has a display of its own; "wait" does the same,
+ * but the page has to begin it, the first attempt fails, and it ends when no picture is asked for.
  */
 public final class BrowserTest {
     static final BlockingQueue<String> events = new LinkedBlockingQueue<>();
@@ -24,6 +25,11 @@ public final class BrowserTest {
     static volatile boolean own;
     static volatile int width = 1280, height = 576;
     static volatile String opened = "";
+    static volatile boolean waiting, pairing = true, remembers;
+    static volatile String refusal = "";
+    static volatile long asked;
+    static volatile int entered;
+    static final Set<String> known = ConcurrentHashMap.newKeySet();
 
     static String picture(long n) {
         if (!own) return "Telefon ekranı\nKadr " + n + "\nSon əmr: " + lastEvent;
@@ -56,6 +62,8 @@ public final class BrowserTest {
     static final class Fake implements BrowserServer.Host {
         final long t0 = System.currentTimeMillis();
         public byte[] frame(long[] seen, long waitMs) throws InterruptedException {
+            if (waiting) return null;
+            asked = System.currentTimeMillis();
             Thread.sleep(50);
             seen[0]++;
             return image(width, height, picture(seen[0]), "jpg");
@@ -72,7 +80,20 @@ public final class BrowserTest {
             if (m.find()) opened = NAMES[Integer.parseInt(m.group(1)) % NAMES.length];
             add("L" + c);
         }
-        public boolean ownScreen() { return own; }
+        public String mode() { return waiting ? "wait" : own ? "own" : "mirror"; }
+        public String start() {
+            String why = refusal;
+            if (serving) refusal = "";
+            if (!why.isEmpty()) return why;
+            asked = System.currentTimeMillis();
+            waiting = false;
+            return "";
+        }
+        public void visitor() { }
+        public boolean pairing() { return pairing; }
+        public boolean remembers() { return remembers; }
+        public void remember(String h) { known.add(h); }
+        public boolean knows(String h) { return known.contains(h); }
         public void size(int w, int h) {
             add("S" + w + "," + h);
             if (!own || w < 160 || h < 160) return;
@@ -90,7 +111,7 @@ public final class BrowserTest {
         }
         public byte[] icon(int i) { return i < 0 || i >= 40 ? null : image(96, 96, "" + i, "png"); }
         public boolean controlEnabled() { return control; }
-        public void changed(String code, boolean in) { if (serving) System.out.println("kod " + code + " daxil=" + in); }
+        public void changed(String code, boolean in) { if (in) entered++; if (serving) System.out.println("kod " + code + " daxil=" + in); }
     }
 
     static boolean serving;
@@ -114,7 +135,17 @@ public final class BrowserTest {
         own = a.length > 2;
         BrowserServer s = new BrowserServer(new Fake(), page, new byte[] {'P', 'K'}, serving ? BrowserServer.PORT : 0);
         port = s.port();
-        if (serving) { System.out.println("kod " + s.code()); Thread.sleep(Long.MAX_VALUE); }
+        if (serving) {
+            System.out.println("kod " + s.code());
+            if (a.length > 2 && a[2].equals("wait")) {
+                waiting = remembers = true;
+                refusal = "Ayrı ekran hazır deyil (sınaq üçün birinci cəhd alınmır)";
+            }
+            while (true) {
+                Thread.sleep(500);
+                if (remembers && !waiting && System.currentTimeMillis() - asked > 8000) waiting = true;
+            }
+        }
 
         System.out.println("browser server");
         check((int) http("GET", "/", null)[0] == 200, "page is served");
@@ -149,7 +180,50 @@ public final class BrowserTest {
         try (Socket raw = new Socket("127.0.0.1", port)) { raw.getOutputStream().write("GET / HTTP/1.1\r\nContent-Length: 99999999\r\n\r\n".getBytes()); check(raw.getInputStream().read() < 0, "oversized request is dropped"); }
         check((int) http("GET", "/apps?t=" + t, null)[0] == 200, "server survives malformed input");
         check(BrowserServer.quote("a\"\\\n<ə").equals("\"a\\\"\\\\\\u000a\\u003cə\""), "JSON escaping");
-        s.close();
+
+        check(new String((byte[]) http("POST", "/login", s.code())[1]).length() == 32, "no key unless the phone remembers browsers");
+        remembers = true;
+        String code = s.code();
+        String[] both = new String((byte[]) http("POST", "/login", code)[1]).split(" ");
+        check(both.length == 2 && both[1].length() == 64, "a remembered browser also gets a key");
+        check(known.size() == 1 && !known.contains(both[1]), "the phone keeps only a hash of the key");
+        check(!s.code().equals(code) && (int) http("POST", "/login", code)[0] == 403, "such a code works only once");
+        check((int) http("POST", "/resume", both[1].replace(both[1].charAt(0), 'z'))[0] == 403 && (int) http("POST", "/resume", "")[0] == 403
+                && (int) http("POST", "/resume", known.iterator().next())[0] == 403, "wrong keys are refused, the stored hash too");
+        check((int) http("GET", "/resume", null)[0] == 405, "a key is never taken from an address");
+        int before = entered;
+        r = http("POST", "/resume", both[1]);
+        check(entered == before + 1, "the phone learns that the browser is back");
+        String back = new String((byte[]) r[1]);
+        check((int) r[0] == 200 && back.length() == 32 && !back.equals(both[0]), "the key opens a new session without a code");
+        pairing = false;
+        check((int) http("POST", "/login", s.code())[0] == 423, "no code is accepted while nobody looks at the phone");
+        check((int) http("POST", "/resume", both[1])[0] == 200, "a remembered browser gets in all the same");
+        pairing = true;
+
+        waiting = true;
+        check(new String((byte[]) http("GET", "/mode?t=" + back, null)[1]).equals("wait") && (int) http("GET", "/frame?t=" + back, null)[0] == 503, "nothing is shown while the phone waits");
+        check((int) http("POST", "/start", "")[0] == 401 && (int) http("POST", "/start?t=abc", "")[0] == 401 && waiting, "a stranger cannot begin");
+        check((int) http("GET", "/start?t=" + back, null)[0] == 404 && waiting, "opening an address does not begin");
+        refusal = "hazır deyil";
+        r = http("POST", "/start?t=" + back, "");
+        check((int) r[0] == 409 && new String((byte[]) r[1], StandardCharsets.UTF_8).equals(refusal), "the browser is told why it cannot begin");
+        refusal = "";
+        check((int) http("POST", "/start?t=" + back, "")[0] == 200 && (int) http("GET", "/frame?t=" + back, null)[0] == 200, "the browser begins, pictures arrive");
+
+        known.clear();
+        s.forget();
+        check((int) http("GET", "/mode?t=" + back, null)[0] == 401 && (int) http("POST", "/resume", both[1])[0] == 403, "a forgotten browser is out at once");
+        try (Socket kept = new Socket("127.0.0.1", port)) {
+            kept.setSoTimeout(3000);
+            kept.getOutputStream().write("GET /mode HTTP/1.1\r\n\r\n".getBytes());
+            check(kept.getInputStream().read() == 'H', "connection stays open");
+            s.close();
+            while (kept.getInputStream().read() >= 0) { }
+            check(true, "closing the server ends open connections");
+        }
+        new BrowserServer(new Fake(), page, new byte[0], port).close();
+        check(true, "another server can take the place at once");
         System.out.println("BUTUN TESTLER KECDI");
         System.exit(0);
     }

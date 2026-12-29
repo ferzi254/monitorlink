@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="az.monitorlink.phone"
-    android:versionCode="4"
-    android:versionName="1.3">
+    android:versionCode="5"
+    android:versionName="1.4">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
 
@@ -59,12 +59,13 @@
                 android:resource="@xml/accessory_filter" />
         </activity>
 
+        <!-- Only adb shell and the system hold DUMP, so no other application can reach these three. -->
         <service
             android:name=".LinkService"
-            android:exported="false"
+            android:exported="true"
+            android:permission="android.permission.DUMP"
             android:foregroundServiceType="mediaProjection|connectedDevice" />
 
-        <!-- Only adb shell and the system hold DUMP, so no other application can reach these two. -->
         <activity
             android:name=".CarHomeActivity"
             android:exported="true"
