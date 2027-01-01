@@ -1,9 +1,17 @@
 # MonitorLink – iş jurnalı
 
-Son yeniləmə: 29.12.2026. Hazır versiya: telefon **1.4**, monitor **1.3**. Telefonda hələ 1.3 quruludur,
-`APK/MonitorLink-Telefon.apk` faylı ilə yenilənməlidir.
+Son yeniləmə: 02.01.2027. Hazır versiya: telefon **1.4**, monitor **1.3**. Kod 29.12.2026-dan bəri dəyişməyib.
 
-**Harada qaldıq:** proqram maşının öz monitorunda hələ sınanmayıb. Növbəti addım aşağıdakı «Maşında» bölməsidir.
+**Harada qaldıq:** 1.4 hazırdır, amma əsl telefonda və maşının öz monitorunda sınanmayıb. Samsung telefonda
+quraşdırmanın alınıb-alınmadığı hələ məlum deyil.
+
+**Növbəti addımlar**
+- 1.4-ü telefona qurmaq (1.3-ün üstünə), sonra ayrı ekranı kabellə yenidən hazırlamaq (4–8-ci addımlar).
+- Brauzerdən işə salmağı yoxlamaq (14–16-cı addımlar). Maşınsız da olar: monitorun əvəzinə hotspota qoşulmuş
+  kompüterin və ya iPhone-un brauzeri.
+- Telefonu kilidləyib 5–10 dəqiqə gözləmək, sonra yenidən «Başlat»: telefon gözləməni arxa fonda dayandırırmı?
+- Samsung-da nəticəni öyrənmək: modeli, Android versiyası, xəta varsa, ekranın şəkli.
+- Monitorun modelini və tətbiqləri arasında CarPlay, ZLink, TLink və ya AutoKit olub-olmadığını öyrənmək (iPhone üçün).
 
 **Yeni söhbətdə davam etmək üçün** bu qovluğu açıb yazın: «JURNAL.md-ni oxu, davam edək». Maşında problem
 çıxıbsa, addımın nömrəsini, monitorun modelini və ekranının şəklini əlavə edin.
@@ -77,10 +85,17 @@ Sonrakı günlər yalnız 9–11. Telefon söndürülüb yandırılsa, 5–8 də
 - BlueStacks-da (Android 13) sınandı: kod, «Başlat», ekranı sönülü telefon, 60 saniyədən sonra gözləməyə qayıtma,
   «Dayandır», «unut», köməkçinin dayanması, tətbiqin məcburi bağlanması, başqa rejimə keçid və geri.
 
+**31.12.2026 (paylaşma)**
+- Samsung-da link 404 verdi, çünki repo gizli idi. İstifadəçinin qərarı ilə bu repo hamıya açıq edildi. Hər iki APK-nın
+  birbaşa linki GitHub-a girmədən yoxlandı, fayllar tam yüklənir.
+- Samsung quraşdırmanı bloklasa, səbəb Auto Blocker ola bilər: müvəqqəti söndürülür, qurandan sonra yenidən yandırılır.
+- iPhone: APK qurulmur, Apple başqa tətbiqləri monitorda açmağa və onlara toxunmağa icazə vermir. iPhone 11 Pro üçün yol
+  CarPlay-dir (monitorun öz tətbiqi və ya USB adapter). iPhone-un brauzeri yalnız «monitor» rolunda işlədilə bilər.
+
 ## Hələ sınanmayıb
 
 - 1.4 əsl telefonda (Android 15, HyperOS) və əsl Wi-Fi ilə. HyperOS-un batareya qənaəti gözləməni dayandıra bilər.
-
+- Samsung telefonlar və Safari brauzeri.
 - Maşının öz monitoru.
 - Telefonun monitorun USB girişindən hazırlanması. Əmrlər telefonda işləyib, amma kompüterdən göndərilib.
 - Monitor tətbiqi ilə əsl Wi-Fi və Bluetooth qoşulması.
@@ -90,6 +105,7 @@ Sonrakı günlər yalnız 9–11. Telefon söndürülüb yandırılsa, 5–8 də
 
 ## Tərtibatçı üçün
 
+- Repo hamıya açıqdır: jurnala, koda və commit-lərə şəxsi məlumat, parol və ya açar yazılmamalıdır.
 - Qurmaq: `.\qur.ps1`, testlər: `.\qur.ps1 -Test`. JDK və SDK `D:\Android` qovluğundadır.
 - `imza/monitorlink.keystore` itməməlidir: onsuz yeni versiya köhnənin üstünə qurulmur.
 - Protokolun versiyası 2-dir, hər iki tətbiq birlikdə yenilənməlidir.
@@ -101,6 +117,6 @@ Sonrakı günlər yalnız 9–11. Telefon söndürülüb yandırılsa, 5–8 də
 
 ## Cihazlarda qalanlar
 
-- **Telefon:** MonitorLink 1.3 qurulub. «USB hata ayıklama» və «Güvenlik ayarları» açıqdır, ayrı ekran üçün lazımdır.
+- **Telefon (Xiaomi):** son məlum versiya MonitorLink 1.3-dür. «USB hata ayıklama» və «Güvenlik ayarları» açıqdır, ayrı ekran üçün lazımdır.
 - **BlueStacks:** Android 13 nüsxəsi (`Tiramisu64`, təxminən 2,4 GB) qalıb, lazım deyilsə, nüsxə menecerindən silinə
   bilər. Ayarlar əvvəlki halına qaytarılıb, sınaq tətbiqləri silinib.
